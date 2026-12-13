@@ -3,6 +3,7 @@
 ## Table of contents
 
 - [Unreleased](#unreleased)
+- [To 1.14.1](#to-1141)
 - [To 1.14.0](#to-1140)
 - [To 1.13.0](#to-1130)
   - [To 1.13.0](#to-1130-1)
@@ -57,6 +58,14 @@
 - [Notes](#notes)
 
 ## Unreleased
+
+## To 1.14.1
+
+From **1.14.0**:
+
+```bash
+composer update nowo-tech/password-policy-bundle
+```
 
 ## To 1.14.0
 
