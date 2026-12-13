@@ -560,10 +560,6 @@ final class PasswordPolicyServiceTest extends UnitTestCase
             {
                 return [];
             }
-
-            public function eraseCredentials(): void
-            {
-            }
         };
 
         $ref    = new ReflectionMethod(PasswordPolicyService::class, 'verifyWithClonedUser');
@@ -685,10 +681,6 @@ final class PasswordPolicyServiceTest extends UnitTestCase
             public function getRoles(): array
             {
                 return ['ROLE_USER'];
-            }
-
-            public function eraseCredentials(): void
-            {
             }
         };
 
@@ -855,10 +847,6 @@ final class PasswordPolicyServiceTest extends UnitTestCase
             public function getRoles(): array
             {
                 return ['ROLE_USER'];
-            }
-
-            public function eraseCredentials(): void
-            {
             }
         };
 
