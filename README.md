@@ -559,7 +559,8 @@ make test-coverage
 ## Tests and coverage
 
 - Tests: PHPUnit (PHP)
-- PHP: 99.56% (lines, 1577/1584, CI run 49977827940 on `main`; CI gate ≥ 99%)
+- PHP: 99.56% (lines, 1577/1584, CI run 49977827940 on `main`)
+- CI coverage gates (`.github/workflows/ci.yml`): the **Code Coverage** job (full dev dependencies, UserKit included) enforces ≥ 99%; the legacy **PHP 8.2 - Symfony 7.0** cell enforces its real floor ≥ 97%, because UserKit (Symfony ≥ 7.4) cannot be installed there and its adapters stay unloaded.
 - TS/JS: N/A
 - Python: N/A
 
