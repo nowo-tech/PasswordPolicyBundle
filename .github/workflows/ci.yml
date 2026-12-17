@@ -214,8 +214,10 @@ jobs:
           
           echo "📊 Code coverage: ${COVERAGE_PERCENT}%"
           
-          # Validate minimum 75% coverage (realistic threshold)
-          MIN_COVERAGE=75
+          # Legacy-cell floor (REQ-TEST-003): Symfony 7.0 cannot install nowo-tech/user-kit-bundle (needs >= 7.4), so the
+          # UserKit adapters (src/PersonalData/UserKit) and their registration stay unloaded here (97.85% measured).
+          # The 99% gate is enforced by the "Code Coverage" job below.
+          MIN_COVERAGE=97
           if [ "$COVERAGE_PERCENT" -lt "$MIN_COVERAGE" ]; then
             echo "❌ ERROR: Code coverage is ${COVERAGE_PERCENT}%, expected at least ${MIN_COVERAGE}%"
             echo "Please ensure all classes have test coverage"
@@ -492,8 +494,8 @@ jobs:
           
           echo "📊 Code coverage: ${COVERAGE_PERCENT}%"
           
-          # Validate minimum 75% coverage (realistic threshold)
-          MIN_COVERAGE=75
+          # Validate minimum 99% coverage (REQ-TEST-003)
+          MIN_COVERAGE=99
           if [ "$COVERAGE_PERCENT" -lt "$MIN_COVERAGE" ]; then
             echo "❌ ERROR: Code coverage is ${COVERAGE_PERCENT}%, expected at least ${MIN_COVERAGE}%"
             echo "Please ensure all classes have test coverage"
