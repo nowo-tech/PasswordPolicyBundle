@@ -214,8 +214,8 @@ jobs:
           
           echo "📊 Code coverage: ${COVERAGE_PERCENT}%"
           
-          # Validate minimum 75% coverage (realistic threshold)
-          MIN_COVERAGE=75
+          # Validate minimum 99% coverage (REQ-TEST-003)
+          MIN_COVERAGE=99
           if [ "$COVERAGE_PERCENT" -lt "$MIN_COVERAGE" ]; then
             echo "❌ ERROR: Code coverage is ${COVERAGE_PERCENT}%, expected at least ${MIN_COVERAGE}%"
             echo "Please ensure all classes have test coverage"
@@ -492,8 +492,8 @@ jobs:
           
           echo "📊 Code coverage: ${COVERAGE_PERCENT}%"
           
-          # Validate minimum 75% coverage (realistic threshold)
-          MIN_COVERAGE=75
+          # Validate minimum 99% coverage (REQ-TEST-003)
+          MIN_COVERAGE=99
           if [ "$COVERAGE_PERCENT" -lt "$MIN_COVERAGE" ]; then
             echo "❌ ERROR: Code coverage is ${COVERAGE_PERCENT}%, expected at least ${MIN_COVERAGE}%"
             echo "Please ensure all classes have test coverage"
