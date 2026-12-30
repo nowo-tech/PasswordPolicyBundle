@@ -178,7 +178,7 @@ application already erases these rows.
 
 **Export section key clash.** The export section key is `password_history`. UserKit's `PersonalDataExporter` throws a
 `LogicException` ("Duplicate personal data export section") when two providers use the same key, so if your
-application already registers its own `password_history` export provider (Beacon does), the whole GDPR export fails
+application already registers its own `password_history` export provider (a host application may), the whole GDPR export fails
 after the update. In the same upgrade, either remove your own provider (and your own `password_history` eraser, which
 then has nothing left to delete) or set `nowo_password_policy.personal_data.enabled: false`.
 
