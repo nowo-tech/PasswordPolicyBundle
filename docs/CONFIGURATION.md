@@ -760,6 +760,6 @@ arguments and tags of the listeners, fixed when the container is built.
 | `expiry_listener.lock_route` | string | none | no | yes | deprecated; use `redirect_on_expiry` and `reset_password_route_name` |
 | `enable_logging`, `log_level` | bool / string | `true` / `info` | no | yes | **security control**: whether expiry, change and reuse events leave a trace in the log |
 | `enable_cache`, `cache_ttl` | bool / int (s) | `false` / `3600` | no | yes | **security control**: how long an expiry decision may be reused |
-| `personal_data.enabled`, `.subject_resolver` | bool / string\|null | `true` / `null` | no | yes | compile-time wiring: whether the erasure and export services are registered, and with which resolver |
+| `personal_data.enabled`, `.subject_resolver` | bool / string\|null | `true` / `null` | no | yes | compile-time wiring: whether the UserKit `password_history` eraser and export provider are registered (the bundle's own erasure / export ports always are), and which subject resolver is used |
 
 The bundle owns no secret.
