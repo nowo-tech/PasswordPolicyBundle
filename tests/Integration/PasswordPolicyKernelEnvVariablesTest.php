@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace Nowo\PasswordPolicyBundle\Tests\Integration;
 
+use DateTimeImmutable;
 use Nowo\PasswordPolicyBundle\EventListener\PasswordEntityListener;
+use Nowo\PasswordPolicyBundle\History\PasswordHistoryRepositoryInterface;
+use Nowo\PasswordPolicyBundle\Model\PasswordPolicySubject;
 use Nowo\PasswordPolicyBundle\Service\PasswordExpiryService;
+use Nowo\PasswordPolicyBundle\Service\PasswordHistoryService;
 use Nowo\PasswordPolicyBundle\Service\PasswordPolicyConfigurationService;
 use Nowo\PasswordPolicyBundle\Service\PasswordPolicyService;
+use Nowo\PasswordPolicyBundle\Subject\PasswordReuseCheckerInterface;
 use Nowo\PasswordPolicyBundle\Tests\Integration\Kernel\KernelUser;
 use Nowo\PasswordPolicyBundle\Tests\Integration\Kernel\PasswordPolicyTestKernel;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
-use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Exception\EnvNotFoundException;
 use Symfony\Component\DependencyInjection\Exception\RuntimeException;
@@ -23,9 +27,13 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 use function assert;
 use function password_hash;
+use function restore_error_handler;
+use function set_error_handler;
 use function sprintf;
+use function str_contains;
 use function strtolower;
 
+use const E_USER_DEPRECATED;
 use const PASSWORD_BCRYPT;
 
 /**
@@ -110,10 +118,42 @@ final class PasswordPolicyKernelEnvVariablesTest extends TestCase
         self::container(['passwords_to_remember' => self::NUMBER])->get(PasswordPolicyService::class);
     }
 
-    public function testALiteralBelowZeroIsRefused(): void
+    public function testALiteralBelowZeroIsDeprecated(): void
     {
-        $this->expectException(InvalidConfigurationException::class);
-        self::container(['passwords_to_remember' => -1]);
+        self::assertSame([
+            sprintf('Since nowo-tech/password-policy-bundle 1.14.2: "nowo_password_policy.entities.%s.passwords_to_remember" below 0 is deprecated and will be refused in 2.0. Write 0 to remember no password.', KernelUser::class),
+        ], self::deprecations(['passwords_to_remember' => -1]));
+        self::clear();
+        self::assertSame([], self::deprecations(['passwords_to_remember' => 0]));
+    }
+
+    /**
+     * The checks compare with none of the old passwords; the cleanup removes the oldest entry only.
+     */
+    public function testALiteralBelowZeroKeepsItsResult(): void
+    {
+        $container = self::container(['passwords_to_remember' => -1]);
+        self::assertSame([-1, -1, -1], self::limitsOf($container));
+
+        $hash  = password_hash('Old-password1', PASSWORD_BCRYPT, ['cost' => 4]);
+        $user  = new KernelUser();
+        $older = KernelUser::historyEntry($hash)->setCreatedAt(new DateTimeImmutable('-60 days'));
+        $newer = KernelUser::historyEntry($hash);
+        $user->addPasswordHistory($newer);
+        $user->addPasswordHistory($older);
+        $user->plainPassword = 'Old-password1';
+        $validator           = $container->get('validator');
+        self::assertInstanceOf(ValidatorInterface::class, $validator);
+        self::assertCount(0, $validator->validate($user));
+
+        $history = $container->get(PasswordHistoryRepositoryInterface::class);
+        $checker = $container->get(PasswordReuseCheckerInterface::class);
+        self::assertInstanceOf(PasswordHistoryRepositoryInterface::class, $history);
+        self::assertInstanceOf(PasswordReuseCheckerInterface::class, $checker);
+        $history->add(KernelUser::class, '7', $hash, new DateTimeImmutable('-30 days'));
+        self::assertNull($checker->findReuse('Old-password1', new PasswordPolicySubject(KernelUser::class, '7')));
+
+        self::assertSame([$older], (new PasswordHistoryService())->getHistoryItemsForCleanup($user, -1));
     }
 
     public function testExpireWhenNeverChangedFollowsTheVariable(): void
@@ -165,6 +205,31 @@ final class PasswordPolicyKernelEnvVariablesTest extends TestCase
         assert($container instanceof ContainerInterface);
 
         return $container;
+    }
+
+    /**
+     * @param array<string, mixed> $entity
+     *
+     * @return list<string> deprecations of this bundle triggered by a build
+     */
+    private static function deprecations(array $entity): array
+    {
+        $messages = [];
+        // @phpstan-ignore frankenphp.worker.noSetErrorExceptionHandler (restored below)
+        set_error_handler(static function (int $level, string $message) use (&$messages): bool {
+            if (str_contains($message, 'password-policy-bundle')) {
+                $messages[] = $message;
+            }
+
+            return true;
+        }, E_USER_DEPRECATED);
+        try {
+            self::container($entity);
+        } finally {
+            restore_error_handler();
+        }
+
+        return $messages;
     }
 
     private static function clear(): void
