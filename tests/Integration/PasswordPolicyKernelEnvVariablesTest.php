@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nowo\PasswordPolicyBundle\Tests\Integration;
+
+use Nowo\PasswordPolicyBundle\EventListener\PasswordEntityListener;
+use Nowo\PasswordPolicyBundle\Service\PasswordExpiryService;
+use Nowo\PasswordPolicyBundle\Service\PasswordPolicyConfigurationService;
+use Nowo\PasswordPolicyBundle\Service\PasswordPolicyService;
+use Nowo\PasswordPolicyBundle\Tests\Integration\Kernel\KernelUser;
+use Nowo\PasswordPolicyBundle\Tests\Integration\Kernel\PasswordPolicyTestKernel;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\Exception\EnvNotFoundException;
+use Symfony\Component\DependencyInjection\Exception\RuntimeException;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
+
+use function assert;
+use function password_hash;
+use function sprintf;
+use function strtolower;
+
+use const PASSWORD_BCRYPT;
+
+/**
+ * Options written as `%env(...)%` on a real kernel (compiled and dumped, debug off): the value counts at run time.
+ */
+final class PasswordPolicyKernelEnvVariablesTest extends TestCase
+{
+    private const NUMBER = '%env(int:NOWO_TEST_VALUE)%';
+
+    private const OPTIONAL = '%env(int:default::NOWO_TEST_VALUE)%';
+
+    protected function setUp(): void
+    {
+        self::clear();
+    }
+
+    protected function tearDown(): void
+    {
+        self::setVariable(null);
+        self::clear();
+    }
+
+    /**
+     * @return iterable<string, array{mixed, string|null, int}>
+     */
+    public static function limits(): iterable
+    {
+        yield 'literal' => [5, null, 5];
+        yield 'literal 0' => [0, null, 0];
+        yield 'literal null' => [null, null, 3];
+        yield 'variable' => [self::NUMBER, '5', 5];
+        yield 'variable 0' => [self::NUMBER, '0', 0];
+        yield 'variable, empty' => [self::NUMBER, '', 3];
+        yield 'variable with default:' => [self::OPTIONAL, '5', 5];
+        yield 'variable with default:, not defined' => [self::OPTIONAL, null, 3];
+    }
+
+    #[DataProvider('limits')]
+    public function testPasswordsToRememberIsTheSameInEveryService(mixed $option, ?string $value, int $expected): void
+    {
+        self::setVariable($value);
+
+        self::assertSame([$expected, $expected, $expected], self::limitsOf(self::container(['passwords_to_remember' => $option])));
+    }
+
+    public function testPasswordsToRememberFollowsTheVariableAtRunTime(): void
+    {
+        foreach (['5' => 5, '12' => 12] as $value => $expected) {
+            self::setVariable((string) $value);
+            self::assertSame([$expected, $expected, $expected], self::limitsOf(self::container(['passwords_to_remember' => self::NUMBER])));
+        }
+    }
+
+    public function testARememberedPasswordIsRefusedWithAVariable(): void
+    {
+        self::setVariable('5');
+        $user = new KernelUser();
+        $user->addPasswordHistory(KernelUser::historyEntry(password_hash('Old-password1', PASSWORD_BCRYPT, ['cost' => 4])));
+        $user->plainPassword = 'Old-password1';
+        $validator           = self::container(['passwords_to_remember' => self::NUMBER])->get('validator');
+        self::assertInstanceOf(ValidatorInterface::class, $validator);
+
+        self::assertCount(1, $validator->validate($user));
+    }
+
+    #[TestWith([self::NUMBER, 'five'])]
+    #[TestWith([self::NUMBER, '-1'])]
+    #[TestWith([self::OPTIONAL, 'five'])]
+    public function testAnUnusableValueIsAnErrorAndNotNone(string $option, string $value): void
+    {
+        self::setVariable($value);
+        $container = self::container(['passwords_to_remember' => $option]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('passwords_to_remember" must be a number, 0 or more');
+        $container->get(PasswordPolicyService::class);
+    }
+
+    public function testAVariableThatDoesNotExistIsAnError(): void
+    {
+        $this->expectException(EnvNotFoundException::class);
+        self::container(['passwords_to_remember' => self::NUMBER])->get(PasswordPolicyService::class);
+    }
+
+    public function testALiteralBelowZeroIsRefused(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        self::container(['passwords_to_remember' => -1]);
+    }
+
+    public function testExpireWhenNeverChangedFollowsTheVariable(): void
+    {
+        foreach (['0' => false, '1' => true, '' => false] as $value => $expected) {
+            self::setVariable((string) $value);
+            $container = self::container([], ['expire_when_never_changed' => '%env(bool:NOWO_TEST_VALUE)%']);
+            self::assertSame($expected, self::read($container, PasswordExpiryService::class, 'expireWhenNeverChanged'), sprintf('"%s"', $value));
+        }
+    }
+
+    /**
+     * @return array{mixed, mixed, mixed} the validator's service, the Doctrine listener, the subject checker
+     */
+    private static function limitsOf(ContainerInterface $container): array
+    {
+        $limits = self::read($container, PasswordPolicyService::class, 'historyLimits');
+        self::assertIsArray($limits);
+        $settings = $container->get(PasswordPolicyConfigurationService::class);
+        self::assertInstanceOf(PasswordPolicyConfigurationService::class, $settings);
+
+        return [
+            $limits[KernelUser::class],
+            self::read($container, PasswordEntityListener::class, 'historyLimit', 'nowo_password_policy.entity_listener.' . strtolower(str_replace('\\', '_', KernelUser::class))),
+            $settings->getEntityConfiguration(KernelUser::class, 'passwords_to_remember'),
+        ];
+    }
+
+    /**
+     * @param class-string $class
+     * @param string|null $id service id (default: the class)
+     */
+    private static function read(ContainerInterface $container, string $class, string $property, ?string $id = null): mixed
+    {
+        return (new ReflectionProperty($class, $property))->getValue($container->get($id ?? $class));
+    }
+
+    /**
+     * Services of a fresh kernel. The container is built once per test and configuration, then read from its dump.
+     *
+     * @param array<string, mixed> $entity
+     * @param array<string, mixed> $config
+     */
+    private static function container(array $entity, array $config = []): ContainerInterface
+    {
+        $kernel = new PasswordPolicyTestKernel([], $entity, $config);
+        $kernel->boot();
+        $container = $kernel->getContainer()->get('test.service_container');
+        assert($container instanceof ContainerInterface);
+
+        return $container;
+    }
+
+    private static function clear(): void
+    {
+        (new Filesystem())->remove(sys_get_temp_dir() . '/nowo-password-policy-test-kernel');
+    }
+
+    private static function setVariable(?string $value): void
+    {
+        $_ENV['NOWO_TEST_VALUE'] = $value; // @phpstan-ignore frankenphp.worker.noEnvMutation
+    }
+}

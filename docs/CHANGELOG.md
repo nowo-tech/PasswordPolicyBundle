@@ -55,6 +55,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`entities.<class>.passwords_to_remember` follows an environment variable** (`%env(int:NAME)%`) everywhere, with the rules of
+  a literal: empty is the default (3), and the value must be a number, 0 or more, else an error names the option. Before, the
+  validator counted the variable as `0`. A literal below 0 is refused when the container is built. See
+  [UPGRADING](UPGRADING.md#unreleased).
+- **`expire_when_never_changed` given as an environment variable** follows it at run time. Before, it counted as `true` or the
+  build stopped.
+
 ## [1.14.1] - 2026-12-13
 
 ### Changed

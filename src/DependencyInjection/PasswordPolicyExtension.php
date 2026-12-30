@@ -78,6 +78,9 @@ final class PasswordPolicyExtension extends Extension
 
         $configuration = new Configuration();
         $config        = $this->processConfiguration($configuration, $configs);
+        foreach ($config['entities'] as $entityClass => $settings) {
+            $config['entities'][$entityClass]['passwords_to_remember'] = PasswordsToRememberEnvVarProcessor::protect($containerBuilder, $settings['passwords_to_remember']);
+        }
 
         $flashThrottleStorage = $this->registerFlashThrottleStorage($containerBuilder, $config);
         $this->addExpiryListener($containerBuilder, $config, $flashThrottleStorage);
@@ -98,7 +101,7 @@ final class PasswordPolicyExtension extends Extension
         $definition->setArgument('$cacheTtl', $config['cache_ttl'] ?? 3600);
         $definition->setArgument('$clock', new Reference(ClockInterface::class, ContainerBuilder::IGNORE_ON_INVALID_REFERENCE));
         $definition->setArgument('$router', $this->optionalReference('router'));
-        $definition->setArgument('$expireWhenNeverChanged', (bool) ($config['expire_when_never_changed'] ?? false));
+        $definition->setArgument('$expireWhenNeverChanged', $config['expire_when_never_changed'] ?? false);
         $definition->setArgument('$subjectProvider', new Reference(CurrentPasswordPolicySubjectProviderInterface::class));
 
         $entityListeners = [];
@@ -176,7 +179,7 @@ final class PasswordPolicyExtension extends Extension
         if ($containerBuilder->hasDefinition(PasswordPolicyService::class)) {
             $containerBuilder->getDefinition(PasswordPolicyService::class)->setArgument(
                 '$historyLimits',
-                array_map(static fn (array $settings): int => (int) $settings['passwords_to_remember'], $config['entities']),
+                array_map(static fn (array $settings): mixed => $settings['passwords_to_remember'], $config['entities']),
             );
         }
     }

@@ -74,6 +74,7 @@ final class Configuration implements ConfigurationInterface
                     ->info('The name of the password history collection field in the entity. This should be a OneToMany or ManyToMany relationship to a PasswordHistoryInterface entity.')
                   ->end()
                   ->integerNode('passwords_to_remember')
+                    ->min(0)
                     ->defaultValue(self::DEFAULT_PASSWORDS_TO_REMEMBER)
                     ->treatNullLike(self::DEFAULT_PASSWORDS_TO_REMEMBER)
                     ->info('The maximum number of previous passwords to keep in history. When this limit is exceeded, the oldest passwords are automatically removed.')

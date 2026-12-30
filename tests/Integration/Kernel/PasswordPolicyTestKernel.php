@@ -32,8 +32,10 @@ final class PasswordPolicyTestKernel extends Kernel
 
     /**
      * @param array<string, mixed> $expiryListenerConfig extra nowo_password_policy.expiry_listener options
+     * @param array<string, mixed> $entityConfig extra options of the KernelUser entity
+     * @param array<string, mixed> $config extra nowo_password_policy options
      */
-    public function __construct(private readonly array $expiryListenerConfig = [])
+    public function __construct(private readonly array $expiryListenerConfig = [], private readonly array $entityConfig = [], private readonly array $config = [])
     {
         parent::__construct('test', false);
     }
@@ -87,11 +89,11 @@ final class PasswordPolicyTestKernel extends Kernel
             'validation'           => ['enabled' => true],
             'cache'                => ['app' => 'cache.adapter.array'],
         ]);
-        $container->loadFromExtension('nowo_password_policy', [
+        $container->loadFromExtension('nowo_password_policy', $this->config + [
             'enable_cache'    => true,
             'expiry_listener' => $this->expiryListenerConfig,
             'entities'        => [
-                KernelUser::class => ['reset_password_route_name' => 'reset_password', 'expiry_days' => 90],
+                KernelUser::class => $this->entityConfig + ['reset_password_route_name' => 'reset_password', 'expiry_days' => 90],
             ],
         ]);
 
@@ -110,7 +112,7 @@ final class PasswordPolicyTestKernel extends Kernel
 
     private function configHash(): string
     {
-        return md5(serialize($this->expiryListenerConfig));
+        return md5(serialize([$this->expiryListenerConfig, $this->entityConfig, $this->config]));
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void

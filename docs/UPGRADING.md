@@ -59,6 +59,27 @@
 
 ## Unreleased
 
+From **1.14.1**. No database schema change. Nothing to do when the options below are unset or literals of 0 or more.
+
+**`entities.<class>.passwords_to_remember` as an environment variable** (`%env(int:NAME)%`): the `PasswordPolicy` validator
+counted it as `0`, so it did not compare a new password with the history of the entity; the history itself was kept with the
+right limit. Now the validator uses the value of the variable too. **Users can no longer choose one of their last passwords
+again**, as with a literal. Check the value in every environment:
+
+| Variable | Until now | From now on |
+| --- | --- | --- |
+| A number, 1 or more | The validator compared with none | The validator compares with that many |
+| `0` | None | None |
+| Empty, without `default:` | Error | The default, `3` |
+| Not defined or empty, with `%env(int:default::NAME)%` | `0`: none, and the history was removed | The default, `3` |
+| Below 0, or text that is not a number | None, or a Symfony error | An error that names the option, on the pages and commands that check or save passwords |
+
+**A literal below 0** now stops the build: write `0` to remember none.
+
+**`expire_when_never_changed` as an environment variable** now follows the variable. Until now it counted as `true`, or the
+build stopped with `Environment variables "bool:NAME" are never used`. Empty text, or text that is not a boolean, counts as
+`false`, the default.
+
 ## To 1.14.1
 
 From **1.14.0**:
