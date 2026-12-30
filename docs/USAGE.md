@@ -11,7 +11,12 @@ This document describes typical usage of the Password Policy Bundle. For full co
 - [Translation overrides](#translation-overrides)
 - [Extension points (non-final classes)](#extension-points-non-final-classes)
 - [Using it from a DDD / hexagonal application](#using-it-from-a-ddd--hexagonal-application)
+  - [History without the Doctrine listener](#history-without-the-doctrine-listener)
+  - [`#[PasswordPolicy]` on a command or DTO](#passwordpolicy-on-a-command-or-dto)
+  - [Events](#events)
+  - [Mapping the history entity](#mapping-the-history-entity)
 - [GDPR erasure and export](#gdpr-erasure-and-export)
+  - [UserKit bridge](#userkit-bridge)
 - [Forms in Twig (REQ-TWIG-005)](#forms-in-twig-req-twig-005)
 
 ## Basic usage
