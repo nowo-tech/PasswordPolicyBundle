@@ -30,6 +30,7 @@ This document describes how to configure the Password Policy Bundle.
 - [Best Practices](#best-practices)
 - [Demo Projects](#demo-projects)
 - [Configuration examples reference](#configuration-examples-reference)
+- [Runtime settings (REQ-RUNTIME-004)](#runtime-settings-req-runtime-004)
 
 ## Configuration File
 
@@ -734,3 +735,31 @@ The bundle includes a demo project for Symfony 8 that demonstrates:
 
 See [demo/README.md](../demo/README.md) for more information on running the demos.
 
+## Runtime settings (REQ-RUNTIME-004)
+
+**None DB-capable; every setting is env-only.** This is the documentation-only path of REQ-RUNTIME-004 (rule 6). Expiry,
+history and reuse checks are security controls: a stored value could switch them off or weaken them. The other keys are
+arguments and tags of the listeners, fixed when the container is built.
+
+| Key | Type | Default | Secret | Env-only | Why env-only |
+| --- | --- | --- | --- | --- | --- |
+| `entities.<class>.expiry_days` | int | `90` | no | yes | **security control**: when a password expires |
+| `entities.<class>.passwords_to_remember` | int | `3` | no | yes | **security control**: how many old passwords are refused; older history rows are deleted |
+| `entities.<class>.detect_password_extensions`, `.extension_min_length` | bool / int | `false` / `4` | no | yes | **security control**: whether a small variation of an old password is refused |
+| `entities.<class>.history_listener`, `.password_change_lock` | bool | `true` | no | yes | **security control** and compile-time wiring: whether the Doctrine listener records the history and locks the row during a password change |
+| `entities.<class>.notified_routes`, `.excluded_notified_routes` | list | `[]` | no | yes | **security control**: on which routes expiry is enforced; validated when the container is built |
+| `entities.<class>.reset_password_route_name`, `.reset_password_route_pattern` | string / string\|null | required / `null` | no | yes | compile-time wiring: target of the redirect, validated when the container is built |
+| `entities.<class>.password_field`, `.password_history_field` | string | `password` / `passwordHistory` | no | yes | compile-time wiring: entity properties |
+| `expire_when_never_changed` | bool | `false` | no | yes | **security control**: whether an unknown change date counts as expired |
+| `expiry_listener.redirect_on_expiry` | bool | `false` | no | yes | **security control**: whether an expired password forces the user to the reset page |
+| `expiry_listener.priority` | int | `0` | no | yes | compile-time wiring: position of the listener relative to the firewall |
+| `expiry_listener.flash_strategy`, `.flash_interval_minutes` | enum / int (≥ 1, min) | `always` / `30` | no | yes | listener argument: how often the user is told that the password expired |
+| `expiry_listener.flash_throttle_storage`, `.flash_throttle_cache_service`, `.flash_throttle_storage_service` | enum / string / string\|null | `session` / `cache.app` / `null` | no | yes | compile-time wiring: which service keeps the throttle state |
+| `expiry_listener.flash_throttle_cache_ttl` | int (≥ 60, s) | `86400` | no | yes | argument of the cache storage service, registered when the container is built |
+| `expiry_listener.error_msg.text`, `.type` | string or map / string | the translation keys `nowo_password_policy.title` and `nowo_password_policy.message` / `error` | no | yes | listener argument; change the wording through the translations |
+| `expiry_listener.lock_route` | string | none | no | yes | deprecated; use `redirect_on_expiry` and `reset_password_route_name` |
+| `enable_logging`, `log_level` | bool / string | `true` / `info` | no | yes | **security control**: whether expiry, change and reuse events leave a trace in the log |
+| `enable_cache`, `cache_ttl` | bool / int (s) | `false` / `3600` | no | yes | **security control**: how long an expiry decision may be reused |
+| `personal_data.enabled`, `.subject_resolver` | bool / string\|null | `true` / `null` | no | yes | compile-time wiring: whether the erasure and export services are registered, and with which resolver |
+
+The bundle owns no secret.
