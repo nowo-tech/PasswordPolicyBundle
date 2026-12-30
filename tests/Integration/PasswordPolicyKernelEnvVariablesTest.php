@@ -66,6 +66,7 @@ final class PasswordPolicyKernelEnvVariablesTest extends TestCase
         yield 'literal null' => [null, null, 3];
         yield 'variable' => [self::NUMBER, '5', 5];
         yield 'variable 0' => [self::NUMBER, '0', 0];
+        yield 'variable, whole number with decimals' => [self::NUMBER, '5.0', 5];
         yield 'variable, empty' => [self::NUMBER, '', 3];
         yield 'variable with default:' => [self::OPTIONAL, '5', 5];
         yield 'variable with default:, not defined' => [self::OPTIONAL, null, 3];
@@ -100,15 +101,20 @@ final class PasswordPolicyKernelEnvVariablesTest extends TestCase
     }
 
     #[TestWith([self::NUMBER, 'five'])]
-    #[TestWith([self::NUMBER, '-1'])]
     #[TestWith([self::OPTIONAL, 'five'])]
+    #[TestWith([self::NUMBER, '0.5'])]
+    #[TestWith([self::NUMBER, '-0.5'])]
+    #[TestWith([self::NUMBER, '-1.5'])]
+    #[TestWith([self::NUMBER, '1e-3'])]
+    #[TestWith([self::NUMBER, '1e30'])]
+    #[TestWith([self::NUMBER, '1e999'])]
     public function testAnUnusableValueIsAnErrorAndNotNone(string $option, string $value): void
     {
         self::setVariable($value);
         $container = self::container(['passwords_to_remember' => $option]);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('passwords_to_remember" must be a number, 0 or more');
+        $this->expectExceptionMessage('passwords_to_remember" must be a whole number');
         $container->get(PasswordPolicyService::class);
     }
 
@@ -116,6 +122,21 @@ final class PasswordPolicyKernelEnvVariablesTest extends TestCase
     {
         $this->expectException(EnvNotFoundException::class);
         self::container(['passwords_to_remember' => self::NUMBER])->get(PasswordPolicyService::class);
+    }
+
+    /**
+     * Every service reads the variable, and the message comes once per container.
+     */
+    #[TestWith([self::NUMBER, 'NOWO_TEST_VALUE'])]
+    #[TestWith([self::OPTIONAL, 'default::NOWO_TEST_VALUE'])]
+    public function testAVariableBelowZeroIsDeprecated(string $option, string $variable): void
+    {
+        self::setVariable('-1');
+        $message = sprintf('Since nowo-tech/password-policy-bundle 1.14.2: "nowo_password_policy.entities.*.passwords_to_remember" below 0 (environment variable "%s") is deprecated and version 2.0 will refuse it. Set 0 to compare with no earlier password; 0 also deletes the stored password history of each user at the next password change.', $variable);
+
+        self::assertSame([$message], self::deprecations(['passwords_to_remember' => $option]));
+        self::setVariable('0');
+        self::assertSame([], self::deprecations(['passwords_to_remember' => $option]));
     }
 
     public function testALiteralBelowZeroIsDeprecated(): void
@@ -130,9 +151,13 @@ final class PasswordPolicyKernelEnvVariablesTest extends TestCase
     /**
      * The checks compare with none of the old passwords; the cleanup removes the oldest entry only.
      */
-    public function testALiteralBelowZeroKeepsItsResult(): void
+    #[TestWith([-1])]
+    #[TestWith([self::NUMBER])]
+    #[TestWith([self::OPTIONAL])]
+    public function testANumberBelowZeroKeepsItsResult(int|string $option): void
     {
-        $container = self::container(['passwords_to_remember' => -1]);
+        self::setVariable('-1');
+        $container = self::container(['passwords_to_remember' => $option]);
         self::assertSame([-1, -1, -1], self::limitsOf($container));
 
         $hash  = password_hash('Old-password1', PASSWORD_BCRYPT, ['cost' => 4]);
@@ -210,7 +235,7 @@ final class PasswordPolicyKernelEnvVariablesTest extends TestCase
     /**
      * @param array<string, mixed> $entity
      *
-     * @return list<string> deprecations of this bundle triggered by a build
+     * @return list<string> deprecations of this bundle triggered by a build and by the services that read the limit
      */
     private static function deprecations(array $entity): array
     {
@@ -224,7 +249,7 @@ final class PasswordPolicyKernelEnvVariablesTest extends TestCase
             return true;
         }, E_USER_DEPRECATED);
         try {
-            self::container($entity);
+            self::limitsOf(self::container($entity));
         } finally {
             restore_error_handler();
         }

@@ -72,9 +72,16 @@ again**, as with a literal. Check the value in every environment:
 | `0` | None | None |
 | Empty, without `default:` | Error | The default, `3` |
 | Not defined or empty, with `%env(int:default::NAME)%` | `0`: none, and the history was removed | The default, `3` |
-| Below 0, or text that is not a number | None, or a Symfony error | An error that names the option, on the pages and commands that check or save passwords |
+| Below 0 | None; the oldest history entries were removed | The same, with a deprecation (below) |
+| Text that is not a number | The validator compared with none; a Symfony error at every save | An error that names the option |
+| Not a whole number (`0.5`, `-0.5`, `1e-3`) | Cut to a whole number: `0.5` was `0` and removed the history | An error that names the option |
 
-**A literal below 0 is deprecated** and version 2.0 will refuse it; until then it works as before.
+**Where the error appears:** at every save through Doctrine (`flush()`) on the entity manager of that entity, also one without
+password changes, for example a login that saves something, and where passwords are checked. Correct the value before you
+update.
+
+**A number below 0 is deprecated**, as a literal or in an environment variable, and version 2.0 will refuse it; until then it
+works as before.
 
 **Warning: `0` is not the same as a negative number. It deletes the stored password history of each user at the next password
 change**, while `-1` deletes only the oldest entry (`-2` the two oldest, and so on). Both compare a new password with no earlier

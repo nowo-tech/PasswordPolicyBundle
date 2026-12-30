@@ -58,15 +58,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **`entities.<class>.passwords_to_remember` follows an environment variable** (`%env(int:NAME)%`) everywhere, with the rules of
-  a literal: empty is the default (3), and the value must be a number, 0 or more, else an error names the option. Before, the
-  validator counted the variable as `0`. See [UPGRADING](UPGRADING.md#unreleased).
+  a literal: empty is the default (3), and the value must be a whole number. Before, the validator counted the variable as
+  `0`. Text that is not a whole number, now also `0.5`, is an error that names the option, at every save through Doctrine: also a
+  login that saves something. See [UPGRADING](UPGRADING.md#unreleased).
 - **`expire_when_never_changed` given as an environment variable** follows it at run time. Before, it counted as `true` or the
   build stopped.
 
 ### Deprecated
 
-- A literal below 0 in `entities.<class>.passwords_to_remember`. It works as before and triggers a deprecation when the
-  container is built. 2.0 refuses it. Read [UPGRADING](UPGRADING.md#unreleased) before you write `0`: it also deletes the
+- A number below 0 in `entities.<class>.passwords_to_remember`. It works as before and triggers a deprecation: when the
+  container is built for a literal, when the value is read for an environment variable. 2.0 refuses it. Read [UPGRADING](UPGRADING.md#unreleased) before you write `0`: it also deletes the
   stored password history.
 
 ## [1.14.1] - 2026-12-13
