@@ -174,7 +174,7 @@ Areas introduced by releases after the baseline review; each requirement names t
 
 ## Success Criteria
 
-- **SC-001**: **72/72** production files under `src/` mapped (audited 2026-10-20) in [`code-inventory.md`](code-inventory.md).
+- **SC-001**: **117/117** production files under `src/` mapped (audited 2026-12-30) in [`code-inventory.md`](code-inventory.md).
 - **SC-002**: Configuration keys in `docs/CONFIGURATION.md` match `Configuration.php`.
 - **SC-003**: PHPUnit + PHPStan pass (`composer qa`).
 - **SC-004**: Reuse and expiry flows covered by tests under `tests/`.

@@ -151,9 +151,9 @@ These 43 `src/` files were added by releases after the last review. Each row map
 
 | Category | Files | Mapped |
 | --- | ---: | ---: |
-| PHP classes | 34 | 34 |
+| PHP classes | 79 | 79 |
 | Symfony config | 1 | 1 |
 | Translations | 37 | 37 |
-| **Total production sources** | **115** | **115** |
+| **Total production sources** | **117** | **117** |
 
-Audit command: `git ls-files src | wc -l` → 72.
+Audit command: `git ls-files src | wc -l` → 117.
