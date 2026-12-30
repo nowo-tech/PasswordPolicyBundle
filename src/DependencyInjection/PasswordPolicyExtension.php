@@ -84,7 +84,7 @@ final class PasswordPolicyExtension extends Extension
         $config        = $this->processConfiguration($configuration, $configs);
         foreach ($config['entities'] as $entityClass => $settings) {
             if (is_int($settings['passwords_to_remember']) && $settings['passwords_to_remember'] < 0) {
-                @trigger_error(sprintf('Since nowo-tech/password-policy-bundle 1.14.2: "%s.entities.%s.passwords_to_remember" below 0 is deprecated and will be refused in 2.0. Write 0 to remember no password.', Configuration::ALIAS, $entityClass), E_USER_DEPRECATED);
+                @trigger_error(sprintf('Since nowo-tech/password-policy-bundle 1.14.2: "%s.entities.%s.passwords_to_remember" below 0 is deprecated and version 2.0 will refuse it. Write 0 to compare with no earlier password; 0 also deletes the stored password history of each user at the next password change.', Configuration::ALIAS, $entityClass), E_USER_DEPRECATED);
             }
             $config['entities'][$entityClass]['passwords_to_remember'] = PasswordsToRememberEnvVarProcessor::protect($containerBuilder, $settings['passwords_to_remember']);
         }

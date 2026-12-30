@@ -66,7 +66,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 
 - A literal below 0 in `entities.<class>.passwords_to_remember`. It works as before and triggers a deprecation when the
-  container is built: write `0`. 2.0 refuses it.
+  container is built. 2.0 refuses it. Read [UPGRADING](UPGRADING.md#unreleased) before you write `0`: it also deletes the
+  stored password history.
 
 ## [1.14.1] - 2026-12-13
 

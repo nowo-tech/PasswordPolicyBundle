@@ -74,9 +74,15 @@ again**, as with a literal. Check the value in every environment:
 | Not defined or empty, with `%env(int:default::NAME)%` | `0`: none, and the history was removed | The default, `3` |
 | Below 0, or text that is not a number | None, or a Symfony error | An error that names the option, on the pages and commands that check or save passwords |
 
-**A literal below 0 is deprecated** and will be refused in 2.0; it works as before. Write `0`: a new password is compared with
-none of the old ones in both cases. The stored history differs: at the next password change `0` removes all the old entries of
-that user, while `-1` removes only the oldest one (`-2` the two oldest, and so on).
+**A literal below 0 is deprecated** and version 2.0 will refuse it; until then it works as before.
+
+**Warning: `0` is not the same as a negative number. It deletes the stored password history of each user at the next password
+change**, while `-1` deletes only the oldest entry (`-2` the two oldest, and so on). Both compare a new password with no earlier
+one. Choose one:
+
+- **To keep the history, write a positive number**, for example `5`: that many entries are kept and the check is turned on, so
+  users can no longer choose one of those passwords again.
+- To compare with no earlier password and delete the history, write `0`.
 
 **`expire_when_never_changed` as an environment variable** now follows the variable. Until now it counted as `true`, or the
 build stopped with `Environment variables "bool:NAME" are never used`. Empty text, or text that is not a boolean, counts as

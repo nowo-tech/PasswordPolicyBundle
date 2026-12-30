@@ -121,7 +121,7 @@ final class PasswordPolicyKernelEnvVariablesTest extends TestCase
     public function testALiteralBelowZeroIsDeprecated(): void
     {
         self::assertSame([
-            sprintf('Since nowo-tech/password-policy-bundle 1.14.2: "nowo_password_policy.entities.%s.passwords_to_remember" below 0 is deprecated and will be refused in 2.0. Write 0 to remember no password.', KernelUser::class),
+            sprintf('Since nowo-tech/password-policy-bundle 1.14.2: "nowo_password_policy.entities.%s.passwords_to_remember" below 0 is deprecated and version 2.0 will refuse it. Write 0 to compare with no earlier password; 0 also deletes the stored password history of each user at the next password change.', KernelUser::class),
         ], self::deprecations(['passwords_to_remember' => -1]));
         self::clear();
         self::assertSame([], self::deprecations(['passwords_to_remember' => 0]));
