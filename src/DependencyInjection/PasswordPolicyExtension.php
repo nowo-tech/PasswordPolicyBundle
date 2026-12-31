@@ -45,11 +45,15 @@ use Symfony\Component\DependencyInjection\Reference;
 use function array_map;
 use function in_array;
 use function interface_exists;
+use function is_int;
 use function is_string;
 use function sprintf;
 use function str_contains;
 use function strlen;
+use function trigger_error;
 use function trim;
+
+use const E_USER_DEPRECATED;
 
 /**
  * Dependency injection extension for the Password Policy Bundle.
@@ -78,6 +82,12 @@ final class PasswordPolicyExtension extends Extension
 
         $configuration = new Configuration();
         $config        = $this->processConfiguration($configuration, $configs);
+        foreach ($config['entities'] as $entityClass => $settings) {
+            if (is_int($settings['passwords_to_remember']) && $settings['passwords_to_remember'] < 0) {
+                @trigger_error(sprintf('Since nowo-tech/password-policy-bundle 1.14.2: "%s.entities.%s.passwords_to_remember" below 0 is deprecated and version 2.0 will refuse it. Write 0 to compare with no earlier password; 0 also deletes the stored password history of each user at the next password change.', Configuration::ALIAS, $entityClass), E_USER_DEPRECATED);
+            }
+            $config['entities'][$entityClass]['passwords_to_remember'] = PasswordsToRememberEnvVarProcessor::protect($containerBuilder, $settings['passwords_to_remember']);
+        }
 
         $flashThrottleStorage = $this->registerFlashThrottleStorage($containerBuilder, $config);
         $this->addExpiryListener($containerBuilder, $config, $flashThrottleStorage);
@@ -98,7 +108,7 @@ final class PasswordPolicyExtension extends Extension
         $definition->setArgument('$cacheTtl', $config['cache_ttl'] ?? 3600);
         $definition->setArgument('$clock', new Reference(ClockInterface::class, ContainerBuilder::IGNORE_ON_INVALID_REFERENCE));
         $definition->setArgument('$router', $this->optionalReference('router'));
-        $definition->setArgument('$expireWhenNeverChanged', (bool) ($config['expire_when_never_changed'] ?? false));
+        $definition->setArgument('$expireWhenNeverChanged', $config['expire_when_never_changed'] ?? false);
         $definition->setArgument('$subjectProvider', new Reference(CurrentPasswordPolicySubjectProviderInterface::class));
 
         $entityListeners = [];
@@ -176,7 +186,7 @@ final class PasswordPolicyExtension extends Extension
         if ($containerBuilder->hasDefinition(PasswordPolicyService::class)) {
             $containerBuilder->getDefinition(PasswordPolicyService::class)->setArgument(
                 '$historyLimits',
-                array_map(static fn (array $settings): int => (int) $settings['passwords_to_remember'], $config['entities']),
+                array_map(static fn (array $settings): mixed => $settings['passwords_to_remember'], $config['entities']),
             );
         }
     }

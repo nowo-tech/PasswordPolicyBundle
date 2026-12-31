@@ -59,6 +59,42 @@
 
 ## Unreleased
 
+From **1.14.1**. No database schema change. Nothing to do when the options below are unset or literals of 0 or more.
+
+**`entities.<class>.passwords_to_remember` as an environment variable** (`%env(int:NAME)%`): the `PasswordPolicy` validator
+counted it as `0`, so it did not compare a new password with the history of the entity; the history itself was kept with the
+right limit. Now the validator uses the value of the variable too. **Users can no longer choose one of their last passwords
+again**, as with a literal. Check the value in every environment:
+
+| Variable | Until now | From now on |
+| --- | --- | --- |
+| A number, 1 or more | The validator compared with none | The validator compares with that many |
+| `0` | None | None |
+| Empty, without `default:` | Error | The default, `3` |
+| Not defined or empty, with `%env(int:default::NAME)%` | `0`: none, and the history was removed | The default, `3` |
+| Below 0 | None; the oldest history entries were removed | The same, with a deprecation (below) |
+| Text that is not a number | The validator compared with none; a Symfony error at every save | An error that names the option |
+| Not a whole number (`0.5`, `-0.5`, `1e-3`) | Cut to a whole number: `0.5` was `0` and removed the history | An error that names the option |
+
+**Where the error appears:** at every save through Doctrine (`flush()`) on the entity manager of that entity, also one without
+password changes, for example a login that saves something, and where passwords are checked. Correct the value before you
+update.
+
+**A number below 0 is deprecated**, as a literal or in an environment variable, and version 2.0 will refuse it; until then it
+works as before.
+
+**Warning: `0` is not the same as a negative number. It deletes the stored password history of each user at the next password
+change**, while `-1` deletes only the oldest entry (`-2` the two oldest, and so on). Both compare a new password with no earlier
+one. Choose one:
+
+- **To keep the history, write a positive number**, for example `5`: that many entries are kept and the check is turned on, so
+  users can no longer choose one of those passwords again.
+- To compare with no earlier password and delete the history, write `0`.
+
+**`expire_when_never_changed` as an environment variable** now follows the variable. Until now it counted as `true`, or the
+build stopped with `Environment variables "bool:NAME" are never used`. Empty text, or text that is not a boolean, counts as
+`false`, the default.
+
 ## To 1.14.1
 
 From **1.14.0**:
