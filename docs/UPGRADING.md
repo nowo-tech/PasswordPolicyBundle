@@ -3,6 +3,7 @@
 ## Table of contents
 
 - [Unreleased](#unreleased)
+- [To 1.14.2](#to-1142)
 - [To 1.14.1](#to-1141)
 - [To 1.14.0](#to-1140)
 - [To 1.13.0](#to-1130)
@@ -58,6 +59,14 @@
 - [Notes](#notes)
 
 ## Unreleased
+
+## To 1.14.2
+
+From **1.14.1**:
+
+```bash
+composer update nowo-tech/password-policy-bundle
+```
 
 From **1.14.1**. No database schema change. Nothing to do when the options below are unset or literals of 0 or more.
 
